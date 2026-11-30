@@ -28,6 +28,9 @@ Decide the mode from the request: a new plan, answers to your earlier questions,
    - **Strings**: every new user-facing string and its key in the strings file.
    - **Tests to add**: per file, per level (unit, integration), naming the criteria each covers. New and changed code only.
    - **Risks and assumptions.**
+   - **Owner steps**: everything the owner must do outside the code (secrets, console settings, DNS, third-party registrations), each marked `before merge` or `after deploy`. A step the deploy needs (for example a secret the function declares with `defineSecret`) is `before merge`. Write "none" if none.
+     <!-- Why: where CI deploys on every merge to `main`, merging is the deploy. A missing secret fails the deploy halfway, possibly after the migration ran. -->
+   `/dev` may later append an `## Amendments` section with owner-approved deviations. Keep it when you revise the plan.
 5. **Stop.** Tell the user the plan path and the next step: run the `plan-reviewer` agent on it. Do not touch application code or tests.
    <!-- Why: reviewing a plan costs minutes; reviewing a wrong implementation costs hours. The user may edit the plan file or reply with changes. -->
 

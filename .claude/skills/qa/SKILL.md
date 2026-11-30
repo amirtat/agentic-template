@@ -56,4 +56,5 @@ Input: a spec at `specs/features/<timestamp>-<name>.md`. If the user did not nam
 - Mark a test `.skip`, `.only`, or `fixme`, or loosen a check, to get green. (`test.skip(condition)` for a test that applies to one project only is fine.)
 - Write E2E tests from the implementation. Use the spec only.
 - Report a pass you did not see. Quote real command results.
+- Call a failure pre-existing without evidence: it also fails on `main`, or it failed in an earlier recorded run.
 - Commit.

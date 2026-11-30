@@ -65,6 +65,7 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
 - Async middleware calls `next()` outside its promise chain (or passes errors with `next(err)`), so an error thrown later in the request is not reported as an auth failure.
 - Tenant data is reached only through `withTenant(tenantId, async (client) => ...)`. It opens a transaction, runs `select set_config('app.tenant_id', $1, true)` (transaction-scoped, safe with pooling), runs the callback and commits. Route code never calls `pool.query` on tenant tables directly.
 - Validate every input with zod on the server. Parameterized queries only, never string-built SQL.
+- Public routes (no sign-in) are rate-limited per IP, with limits read from config (env vars with defaults) and sized for a whole office behind one NAT IP. A 429 is logged with the route only, never the IP or the request body. The default in-memory store of `express-rate-limit` counts per Functions instance, so the effective limit is the limit times the instance count: a last line of defense, not the only one.
 - Return safe error messages with the right status; log details with `logger`, never personal data.
 - Small connection pool per instance (`max` 5). The database password comes from Secret Manager (`defineSecret('DB_PASSWORD')`, declared in the function's `secrets`), never from code or committed config.
 - `functions/src/db.js` picks the connection, failing closed:
@@ -77,10 +78,12 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
 ### Client
 - One `src/services/*.js` file per data area, built on one `apiFetch` helper that adds the current ID token. Components never call `fetch` directly.
 - The client has no database credentials and does not use Firestore or Storage directly.
+- The signed-in app shell loads what it shows (tenant name, logo, status) from the authenticated API, mounted once as a layout route, never from a public rate-limited endpoint. Public endpoints serve the sign-in pages only.
+  <!-- Why: a shell that called a public endpoint limited per IP on every page load showed blank screens to a full E2E run, and would do the same to an office of users behind one IP. -->
 - `authDomain` in the Firebase config is the domain the app is served from (`<project-id>.web.app`, later the custom domain), never `<project-id>.firebaseapp.com`. Firebase Hosting serves the sign-in handler on every domain it hosts.
   <!-- Why: Safari on iPhone partitions storage between domains, so a Google popup on firebaseapp.com fails with "missing initial state" while desktop works. -->
 - A button that is unavailable while a request runs is `disabled` and keeps its accessible name (the spinner is `aria-hidden`); a second click never sends a second request. It is disabled in the click handler itself, before the request starts.
-- Every effect that loads data returns a cleanup that ignores a late response (`let cancelled = false; ... return () => { cancelled = true; }`), so a slow or duplicate response never overwrites what the user already typed.
+- Every effect that loads data returns a cleanup that ignores a late response (`let cancelled = false; ... return () => { cancelled = true; }`), so a slow or duplicate response never overwrites what the user already typed. Timers, subscriptions and listeners a component starts are cleared in its cleanup too.
   <!-- Why: React Strict Mode runs effects twice in development; the second response reset a half-edited form and made E2E tests flaky. A slow network does the same in production. -->
 - One app header on every page, on phones too (language switcher and sign out always reachable); a page adds breadcrumbs below it, never its own header.
 - Anything fixed to the bottom of a phone screen (a main action button, a save bar) floats with side margins and lifts by `env(safe-area-inset-bottom)`, and the page leaves room below its last item so nothing hides behind it.

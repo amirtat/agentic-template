@@ -28,6 +28,7 @@ Read `product/` for what the product should be (`design-brief.md` for UI directi
 - Before navigating the codebase, read `feature-index/index.yaml` and open only the files listed for the feature at hand.
 - **Copy files with code, never by retyping them.** To copy, move or extract from a file, use a command or a short script that reads the source, then validate the result (parse SVG, JSON or XML; run the tests). A long line retyped by hand comes back with typos.
 - **Reports come from the tools, not from memory.** List changed files from `git diff --stat` and quote real command output.
+- **Format only what you changed.** The format-on-edit hook formats each file you edit. Never run `npm run format` or Prettier on the whole repo: it rewrites files you do not own, such as `product/` and `.claude/`.
 <!-- Why: each rule prevents a common and expensive agent mistake: guessing a root cause, pushing half-done work, or leaking a secret. -->
 
 ## Product rules (every app)
@@ -67,7 +68,7 @@ Work flows through skills, each with one job and one output file under `specs/fe
 ## Docs
 - After every commit, a post-commit hook asks headless Claude to update `docs/` and `feature-index/index.yaml` and commits the result as `docs: update for <sha>`. Review those commits.
 - Your commit messages must not start with `docs:` or the hook skips them.
-- The hook runs in the background for a minute or two. Before the next commit or a push, wait until `git status` is clean and `git log --oneline -2` shows `docs: update for <sha>` on top (a commit that changes nothing it documents may get none). Committing while it runs can sweep its half-written files into your commit.
+- The hook runs in the background for a minute or two. Before the next commit or a push, wait until `git status` is clean and `git log --oneline -2` shows `docs: update for <sha>` on top (a commit that changes nothing it documents may get none: then the end of `.git/update-docs.log` shows `no doc changes` and `end`; `start` without `end` means it is still running). Committing while it runs can sweep its half-written files into your commit.
 - `product/` is owned by the human. Never edit it unless asked (`/design-brief` writes `product/design-brief.md` when the owner runs it). The docs hook can only write to `docs/` and `feature-index/`.
 
 ## Git and commits
@@ -82,4 +83,5 @@ Work flows through skills, each with one job and one output file under `specs/fe
 - New and changed code gets unit and integration tests; user flows get E2E tests (desktop + mobile).
 {{TEST_RULES}}
 - Tests create their own uniquely named, invented data and never assume an empty database.
-<!-- Why: tests tied to changes grow coverage where the risk is. -->
+- Run test suites one at a time, in the foreground. Never start a suite in the background or while another one runs.
+<!-- Why: tests tied to changes grow coverage where the risk is. Two Playwright runs at once failed on browser teardown (`browserContext.close` timeouts) and looked like bugs. -->
