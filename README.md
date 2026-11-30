@@ -77,6 +77,8 @@ git config --global fetch.prune true
 
 And once per repository on GitHub: Settings -> General -> Pull Requests -> **Automatically delete head branches**.
 
+Keep every clone outside cloud-synced folders (OneDrive, iCloud Drive, Google Drive, Dropbox). Sync conflicts create copies such as `file 2.js` that end up in commits, and can corrupt `.git`.
+
 ## New project
 
 1. On GitHub: **Use this template** -> new repository -> clone it.

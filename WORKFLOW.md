@@ -13,7 +13,7 @@ Work on a feature branch. `/product` starts it from an updated `main`. Every ste
 | 7 | Code review | `/clear` | Sonnet (auto) | `run code-reviewer on last commit`; in sensitive areas also `run security-reviewer on branch` (runs on Opus) | Decide which findings are real |
 | 8 | Fix | same session | Sonnet (session default) | `fix the Critical and Major items` | Separate commit |
 | 9 | Verify | `/clear` | Sonnet (auto) | `/qa @<spec> feature is fully implemented` | Commit the test report |
-| 10 | Push + deploy | - | - | push after your approval, open a PR, merge when CI is green; CI deploys | Check the live site visually, on mobile too |
+| 10 | Push + deploy | - | - | push after your approval, open a PR, merge when CI is green; CI deploys | Before the merge, finish the plan's `before merge` owner steps. Check the live site visually, on mobile too |
 
 At the end of any step you can run `/handoff` and forward the report for an outside review.
 
@@ -26,5 +26,7 @@ At the end of any step you can run `/handoff` and forward the report for an outs
 - **Agent stuck or wrong:** read the file it wrote, fix the spec or the plan, and run the step again. Don't fix a wrong plan inside the code.
 - **Calling agents:** ask in plain words (`run code-reviewer on last commit`). In the terminal, `@` and picking the agent from the list also works; in the VS Code chat panel it does not.
 - **Going back a step:** `git reset --hard <commit>`, only on the feature branch.
-- **The docs hook did nothing:** `tail -f .git/update-docs.log`.
+- **The docs hook did nothing:** `tail -f .git/update-docs.log`. `no doc changes` followed by `end` means there was nothing to update.
+- **Merging is deploying** where CI deploys on every merge to `main`. Owner steps the deploy needs (secrets, console settings) come first.
+- **A PR body that names secrets** (for example `*_CLIENT_SECRET`) is blocked by the secret-file guard when Claude runs `gh pr create`. Run that command in your own terminal.
 - **After a merge on GitHub:** `git checkout main && git pull`. The next `/product` does this for you if you forget. After a squash merge, delete the old local branch with `git branch -D <branch>`; Git does not see it as merged.
