@@ -210,6 +210,36 @@ Do only the parts the feature uses, before its pull request is merged, and tick 
   gcloud iam service-accounts add-iam-policy-binding app-api@$PROJECT.iam.gserviceaccount.com --member=serviceAccount:app-api@$PROJECT.iam.gserviceaccount.com --role=roles/iam.serviceAccountTokenCreator
   ```
 
+- **New secrets for a feature** (for example OAuth client credentials): create each one in Cloud Shell so the value is never shown or stored in the shell history, and put `--project` in every command instead of relying on variables (a new Cloud Shell session has none):
+
+  ```bash
+  read -rs V && printf '%s' "$V" | gcloud secrets create <NAME> --project=<project-id> --data-file=- --replication-policy=user-managed --locations=<region>; unset V
+  ```
+
+  Paste the value, press Enter (nothing appears). A wrong value gets a new version (`gcloud secrets versions add`), never a second secret. Access for the API's account goes on each secret, given by the project owner (Editor cannot set a secret's policy):
+
+  ```bash
+  gcloud secrets add-iam-policy-binding <NAME> --project=<project-id> --member=serviceAccount:app-api@<project-id>.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
+  ```
+
+  Check the content without printing a secret: `gcloud secrets versions access latest --secret=<NAME> --project=<project-id> | wc -c`.
+- **Google sign-in per tenant** (the API turns Google on for a tenant): the Web client's ID and secret go into two secrets. Google shows a client secret only once, when it is created: if it is hidden, add a new one (Credentials -> the Web client -> Client secrets -> Add secret) and leave the old one enabled, since the project-level Google provider uses it. Set the OAuth consent screen to "In production", or only test users can sign in.
+- **Microsoft sign-in:** one multi-tenant app registration for all tenants, in the app owner's Microsoft Entra (an owner without Microsoft 365 opens a free Azure account first; it creates the directory, and its creator is Global Administrator). Supported account types: "Accounts in any organizational directory (Multitenant)", never the option with personal accounts. Redirect URIs (Web): `https://<project-id>.web.app/__/auth/handler`, `https://<project-id>.firebaseapp.com/__/auth/handler` and the custom domain's. API permissions: Microsoft Graph, Delegated, `openid`, `email`, `profile`. The secret is the client secret's **Value** (shown once), not its Secret ID; the client ID is the Application (client) ID on the app's Overview, not the Directory (tenant) ID. Set a reminder before the secret expires: when it does, Microsoft sign-in stops for every tenant. For tests, create one user in that directory (Users -> New user): the owner's own Microsoft account is personal and is rejected by design. Users see an "unverified" consent screen on first sign-in; a customer's IT admin removes it for their users with `https://login.microsoftonline.com/<customer-tenant-id>/adminconsent?client_id=<application-id>`.
+- **Blocking functions** (for example `beforeUserSignedIn`): the deploy registers them in Identity Platform, which needs a role for the deploy account:
+
+  ```bash
+  gcloud projects add-iam-policy-binding $PROJECT --member=serviceAccount:github-deployer@$PROJECT.iam.gserviceaccount.com --role=roles/firebaseauth.admin --condition=None
+  ```
+
+  After the deploy, check the registration through the API, not the console page (it can show a stale red warning about a deleted function): `curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "X-Goog-User-Project: $PROJECT" https://identitytoolkit.googleapis.com/admin/v2/projects/$PROJECT/config | grep -A8 blockingFunctions` shows the function URI (in your region) and `"idToken": true`. A function deployed to a wrong region stays there: CI deploys never delete functions. Find it with `gcloud run services list` (the REGION column) and delete it with `gcloud functions delete <name> --region=<wrong-region> --gen2`.
+- **Custom domain** (for example `app.<company-domain>`):
+  1. Hosting -> Add custom domain -> **Advanced**, not Quick setup. Quick setup gives a CNAME, and a CNAME cannot share its name with the email sender's TXT records.
+  2. Two rounds of records: a TXT at `_acme-challenge.<sub>`, then, after it verifies, an A record and a TXT `hosting-site=<site>` at `<sub>`.
+  3. In the DNS provider's form, the Name/Host is only the part before the company domain (`app`, not `app.<company-domain>`): most providers append the domain, and a full name becomes `app.<company-domain>.<company-domain>`.
+  4. Check what the world sees at `https://dns.google/resolve?name=<host>&type=TXT`. With a TTL of hours, resolvers keep the old answer that long after a fix; the same query with mixed-case letters in the name skips that cache and shows the provider's current records.
+  5. Email sender (Authentication -> Templates -> the pencil next to From -> Customize domain): add its SPF TXT, verification TXT and two DKIM CNAMEs the same way, Verify, then Apply. Set Reply to a real mailbox. Make existing tenants inherit it (new ones do it in code, see the profile): `PATCH https://identitytoolkit.googleapis.com/v2/projects/<project-id>/tenants/<id>?updateMask=inheritance.emailSendingConfig` with `{"inheritance":{"emailSendingConfig":true}}`. The tenant list returns names with the project number, not its id.
+  6. The email action URL (the link inside sign-in emails) cannot be changed on an Identity Platform project: the console and the API answer `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`. Links keep the firebaseapp.com address; they work.
+  7. When the domain shows Connected: Authentication -> Settings -> Authorized domains -> add it (sign-in from it fails until then). Then switch `VITE_FIREBASE_AUTH_DOMAIN` to it (`gh variable set`) and run the CI workflow on `main` by hand (Actions -> CI -> Run workflow): the value is built into the app.
 - **First platform admin** (after the deploy that adds platform admins): Cloud SQL Studio, database `app`, user `postgres` (password: step 3, item 1), then `insert into platform_admins (email) values ('<google-email-in-lower-case>');` and check with `select email from platform_admins;`. More admins are added the same way.
 
 ## Developer's standing access after setup

@@ -66,6 +66,8 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
 - Tenant data is reached only through `withTenant(tenantId, async (client) => ...)`. It opens a transaction, runs `select set_config('app.tenant_id', $1, true)` (transaction-scoped, safe with pooling), runs the callback and commits. Route code never calls `pool.query` on tenant tables directly.
 - Validate every input with zod on the server. Parameterized queries only, never string-built SQL.
 - Public routes (no sign-in) are rate-limited per IP, with limits read from config (env vars with defaults) and sized for a whole office behind one NAT IP. A 429 is logged with the route only, never the IP or the request body. The default in-memory store of `express-rate-limit` counts per Functions instance, so the effective limit is the limit times the instance count: a last line of defense, not the only one.
+- Each public route runs its rate limiter first, then its own 100 KB body limit (`requireBodyLimit`). The public router is mounted before the app-wide body limit, so a guard test walks it and fails, naming the route, when either middleware is missing or out of order.
+  <!-- Why: mounted after the app-wide limit, an oversized request got 413 without counting toward the rate limit; mounted before it without its own limit, a public route accepted 1 MB with no sign-in. -->
 - Return safe error messages with the right status; log details with `logger`, never personal data.
 - Small connection pool per instance (`max` 5). The database password comes from Secret Manager (`defineSecret('DB_PASSWORD')`, declared in the function's `secrets`), never from code or committed config.
 - `functions/src/db.js` picks the connection, failing closed:
@@ -74,10 +76,16 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
   3. Neither: throw a clear error.
   `getPool()` is async and memoizes one promise, so concurrent requests share one pool; on failure the promise is reset so the next request retries.
 - The function runs as its own service account (`app-api@<project-id>.iam.gserviceaccount.com`), set in `onRequest` options, never as the default compute account.
+- Every other function (a blocking function such as `beforeUserSignedIn`, a trigger) takes the same `region` and `serviceAccount` from `functions/src/config.js`, and a test asserts its options.
+  <!-- Why: a blocking function without a region deployed to the default region, where the image cleanup policy did not exist, and the deploy failed halfway. -->
+- Code that calls a Google REST API gets the project id from one helper that reads `GCLOUD_PROJECT` or `FIREBASE_PROJECT_ID` and throws when neither is set. No hard-coded fallback project id: a process without the variable would change production.
+- Every package imported in `functions/src` is listed in `functions/package.json` (for example `google-auth-library`), not only installed as a dependency of another package.
 - Non-secret cloud settings (`CLOUD_SQL_INSTANCE`, `DB_USER`, `DB_NAME`) live in `functions/.env.<project-id>`, which is committed (with a `!functions/.env.<project-id>` exception in `.gitignore`). Never create `functions/.env`: `firebase deploy` uploads it to every project.
 ### Client
 - One `src/services/*.js` file per data area, built on one `apiFetch` helper that adds the current ID token. Components never call `fetch` directly.
 - The client has no database credentials and does not use Firestore or Storage directly.
+- A value from the URL that becomes part of a path (a tenant slug) goes through one shared helper first: lower-case it and check its format. Still invalid: show the not-found screen, and build no path, link or request from it. Valid but in the wrong case: redirect to the lower-case path, keeping the query string.
+  <!-- Why: `/${slug}` with a slug like `\evil.example` becomes `//evil.example`, a link to another site that starts with the app's own address. -->
 - The signed-in app shell loads what it shows (tenant name, logo, status) from the authenticated API, mounted once as a layout route, never from a public rate-limited endpoint. Public endpoints serve the sign-in pages only.
   <!-- Why: a shell that called a public endpoint limited per IP on every page load showed blank screens to a full E2E run, and would do the same to an office of users behind one IP. -->
 - `authDomain` in the Firebase config is the domain the app is served from (`<project-id>.web.app`, later the custom domain), never `<project-id>.firebaseapp.com`. Firebase Hosting serves the sign-in handler on every domain it hosts.
@@ -128,6 +136,8 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
   - `withPlatform(fn)`, a sibling of `withTenant`, sets `app.context = 'platform'` (transaction-scoped) and never sets `app.tenant_id`. Policies that let `app_runtime` insert or update `tenants`, or read `platform_admins`, require that context.
   - `platform_admins` has no write grant for `app_runtime`: the first admin is added by hand in Cloud SQL Studio after the first deploy (`docs/deploy-setup.md`), never through the API.
   - Creating a tenant also creates its Identity Platform tenant, in this order: duplicate check, create the identity tenant (sign-in methods off until configured), then insert the row and its audit entry in one transaction. If the insert fails, delete the identity tenant; if that fails too, log its id as an orphan.
+  - Right after creating the identity tenant, set `inheritance.emailSendingConfig = true` on it (Identity Toolkit REST `PATCH .../tenants/<id>?updateMask=inheritance.emailSendingConfig`; the Admin SDK has no field for it). A failure rolls back like a failed insert. Skip it under the Auth emulator.
+    <!-- Why: tenants do not inherit the project's email settings by default, so every company's sign-in emails kept the firebaseapp.com sender after the custom sender domain was verified. -->
   - Tenants are never deleted through the API. A `status` (`active`, `view_only`, `inactive`) replaces deletion. A `checkViewOnly` middleware goes on every tenant write route, enforced by a guard test (see TEST_RULES).
   - An `audit_log` table (who, action, target, before and after) written in the same transaction as the change; `app_runtime` gets `insert` and `select` only.
 - Adversarial tests: a user of tenant A gets zero rows from tenant B and cannot insert, update or delete there; a query with no tenant set returns zero rows; a token from tenant A cannot be used on a tenant B route; `app_runtime` cannot see an inactive tenant, and its token gets 403.
