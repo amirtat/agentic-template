@@ -28,5 +28,6 @@ At the end of any step you can run `/handoff` and forward the report for an outs
 - **Going back a step:** `git reset --hard <commit>`, only on the feature branch.
 - **The docs hook did nothing:** `tail -f .git/update-docs.log`. `no doc changes` followed by `end` means there was nothing to update.
 - **Merging is deploying** where CI deploys on every merge to `main`. Owner steps the deploy needs (secrets, console settings) come first.
+- **No CI on a pull request** (no checks appear, for example during a GitHub Actions incident): do not merge, since GitHub allows it with no checks. Once githubstatus.com is green, push an empty commit (`git commit --allow-empty -m "Trigger CI"`) or run `gh workflow run ci.yml --ref <branch>`; neither deploys, because the deploy job runs only on `main`.
 - **A PR body that names secrets** (for example `*_CLIENT_SECRET`) is blocked by the secret-file guard when Claude runs `gh pr create`. Run that command in your own terminal.
 - **After a merge on GitHub:** `git checkout main && git pull`. The next `/product` does this for you if you forget. After a squash merge, delete the old local branch with `git branch -D <branch>`; Git does not see it as merged.
