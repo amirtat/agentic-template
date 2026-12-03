@@ -67,7 +67,7 @@ global/install-global.mjs      One-time setup for ~/.claude on your machine
 node global/install-global.mjs
 ```
 
-Adds the secret-file guard to `~/.claude/settings.json` for every project, and on macOS a sound when Claude needs you (if you don't have one). It backs up the file first and is safe to run again.
+Adds the secret-file guard to `~/.claude/settings.json` for every project, and on macOS a sound when Claude needs you (if you don't have one). It backs up the file first and is safe to run again. Run it again whenever a template update changes `.claude/hooks/protect-files.mjs`: it copies the hook into `~/.claude/hooks`, and that copy does not update itself. An old copy keeps blocking files a newer template allows, such as the paths in `.claude/public-env-files`.
 
 Also once per machine, so references to deleted branches are cleaned on every pull:
 
