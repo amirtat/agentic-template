@@ -34,7 +34,7 @@ Full-track features only (see the tracks in `CLAUDE.md`). If the spec says `Trac
 
 ## Phase 2: verify after implementation
 
-5. **Run the checks** with the commands in `CLAUDE.md`: unit, integration, lint, `npm run check-copy`, and E2E for this feature only: the spec files this feature added or changed plus the smoke specs, in both projects. A level with no command in `CLAUDE.md` is reported as "not run: no command", never skipped silently.
+5. **Run the checks** with the commands in `CLAUDE.md`: unit, integration, lint, `npm run check-copy`, and E2E for this feature only: the spec files this feature added or changed plus the baseline smoke test (the one that loads the home page), in both projects. A file named `*.smoke.spec.js` is a feature suite, not the smoke test. A level with no command in `CLAUDE.md` is reported as "not run: no command", never skipped silently.
    If no E2E tests exist yet for this spec (light track, or phase 1 skipped on purpose), write them now from the spec only, in this fresh session, without reading the implementation code. Then run them.
    **While fixing, run only what failed** (`npx playwright test --last-failed`), in the foreground, never as a background task you poll. After three rounds with failures left, stop and report each one (test, project, cause, test bug or code bug).
    **Do not run the full E2E suite locally.** It runs in CI on the pull request. In the report, write "full suite: CI on the PR" for it.
