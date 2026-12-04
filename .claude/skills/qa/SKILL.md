@@ -10,6 +10,8 @@ Input: a spec at `specs/features/<timestamp>-<name>.md`. If the user did not nam
 
 ## Phase 1: E2E tests before implementation
 
+Full-track features only (see the tracks in `CLAUDE.md`). If the spec says `Track: light`, say so and stop: its E2E tests are written in phase 2.
+
 1. **Read** the spec, then `CLAUDE.md` for where E2E tests live and how to run them. Skim `docs/flows/*.md` for the affected flows.
    If `CLAUDE.md` gives no E2E location or command, ask the user. Do not invent one or install Playwright config.
    <!-- Why: tests in an unknown place or run by a guessed command may never be collected by the suite. -->
@@ -32,10 +34,11 @@ Input: a spec at `specs/features/<timestamp>-<name>.md`. If the user did not nam
 
 ## Phase 2: verify after implementation
 
-5. **Run everything** with the commands in `CLAUDE.md`: unit, integration, E2E (both projects), lint and `npm run check-copy`. A level with no command in `CLAUDE.md` is reported as "not run: no command", never skipped silently.
-   If no E2E tests exist yet for this spec (phase 1 was skipped on purpose), write them now from the spec only, in this fresh session, without reading the implementation code. Then run them.
-   **While fixing, run only what failed** (`npx playwright test --last-failed`), in the foreground, never as a background task you poll. After three rounds with failures left, stop and report each one (test, project, cause, test bug or code bug). The full suite runs once, at the end.
-   <!-- Why: rerunning the whole suite after each fix turned one QA session into hours. -->
+5. **Run the checks** with the commands in `CLAUDE.md`: unit, integration, lint, `npm run check-copy`, and E2E for this feature only: the spec files this feature added or changed plus the smoke specs, in both projects. A level with no command in `CLAUDE.md` is reported as "not run: no command", never skipped silently.
+   If no E2E tests exist yet for this spec (light track, or phase 1 skipped on purpose), write them now from the spec only, in this fresh session, without reading the implementation code. Then run them.
+   **While fixing, run only what failed** (`npx playwright test --last-failed`), in the foreground, never as a background task you poll. After three rounds with failures left, stop and report each one (test, project, cause, test bug or code bug).
+   **Do not run the full E2E suite locally.** It runs in CI on the pull request. In the report, write "full suite: CI on the PR" for it.
+   <!-- Why: rerunning the whole suite after each fix turned one QA session into hours, and the full local run loaded the machine enough to fail at random. CI runs it on a clean machine anyway. -->
 6. **If E2E tests fail on locators only** (element not found because of a name or role mismatch, with the behavior itself working), you may fix the locator in the test. Never change an assertion, expected text, status code or test data to get a pass. Record every locator change (file, old, new, why).
    <!-- Why: a locator is how a test finds the thing. An assertion is what the spec says must be true. Editing assertions turns tests into a mirror of the code. -->
    A new locator must still be able to fail. A "not visible" check aimed at an element that is always hidden on that project (for example the desktop table on mobile) passes even when the feature is broken: aim it at the element that would show.
