@@ -88,6 +88,6 @@ Work flows through skills, each with one job and one output file under `specs/fe
 {{TEST_RULES}}
 - Tests create their own uniquely named, invented data and never assume an empty database.
 - Run test suites one at a time, in the foreground. Never start a suite in the background or while another one runs.
-- Locally, E2E runs only the feature's spec files and the smoke specs. The full E2E suite runs in CI on the pull request, which is the gate before merge.
+- Locally, E2E runs only the feature's spec files and the baseline smoke test (the one `/agentic-init` adds, which loads the home page). Spec files whose name only contains "smoke" do not count as smoke tests. The full E2E suite runs in CI on the pull request, which is the gate before merge.
   <!-- Why: the full suite ran in /dev, again in /qa, again on the PR and again on main. Locally it loaded the machine enough to fail at random, and every rerun cost minutes. -->
 <!-- Why: tests tied to changes grow coverage where the risk is. Two Playwright runs at once failed on browser teardown (`browserContext.close` timeouts) and looked like bugs. -->
