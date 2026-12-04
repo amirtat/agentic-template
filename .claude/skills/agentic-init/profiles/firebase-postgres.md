@@ -189,15 +189,26 @@ The Google Cloud and GitHub steps `/agentic-init` cannot do are in `docs/deploy-
   <!-- Why: without the seed, E2E signs in a user the database does not know; the API answers 403 and the test times out with no clue. -->
 - After each E2E step, `actions/upload-artifact` with `if: failure()` for `test-results/` and `playwright-report/`, 7-day retention, so a CI-only failure comes with the page state.
 - Add `actions/setup-java` (Java 21) before tests so the emulators can run.
-- Run lint, check-copy, unit (`npm test`), database (`npm run test:db`), API (`npm run test:api`) and E2E tests, each as its own step.
-- A functions-load step in the main job: the emulator smoke test from Baseline.
+- Split the checks into parallel jobs, each with its own steps:
+  - `static`: lint (root and functions), check-copy and unit (`npm test`). No services. It still needs the demo `VITE_*` values at job level, because component tests import the Firebase client.
+  - `backend`: the Postgres service, roles, migrations and seed, then database (`npm run test:db`) and API (`npm run test:api`) tests, and the functions-load smoke test from Baseline.
+  - `e2e`: a matrix of two jobs with `fail-fast: false`, desktop projects in one and mobile projects in the other (every setup project runs through its dependencies). List every Playwright project explicitly, including the ones added for signed-in roles: a project missing from the command never runs in CI.
+  - `pwa`: the production-build PWA tests.
+  <!-- Why: one serial job took 12-13 minutes and ran twice per feature. Split, the PR run took about 7 minutes, including role projects that the old command had silently left out. -->
+- E2E runs on pull requests and manual runs only. A push to `main` runs `static`, `backend` and `pwa`, then deploys: the PR already ran the E2E on the same code. With no branch protection, the rule "never merge a PR whose E2E is red, and update the branch first if `main` moved" is the owner's.
+  <!-- Why: this cut the main run from about 17 minutes to 4, deploy included. -->
+- A `changes` job decides, on both pull requests and pushes, whether only tooling files changed (`product/`, `docs/`, `specs/`, `feature-index/`, `.claude/`, `.githooks/`, `*.md`). On such a PR skip `backend`, `e2e` and `pwa`; on such a push skip the deploy.
+- Workflow-level `concurrency: { group: ci-${{ github.event.pull_request.number || github.ref }}, cancel-in-progress: ${{ github.event_name == 'pull_request' }} }`, so a new push to a PR (the docs hook adds one after every commit) cancels the older run, and a `main` run is never cancelled.
+- Cache `~/.cache/ms-playwright` keyed by the installed `@playwright/test` version (on a hit run only `npx playwright install-deps chromium`), and `~/.cache/firebase/emulators`.
+- Demo `VITE_*` values live on each job that needs them, never at workflow level, where they could reach the deploy build.
+- Keep Playwright at 2 workers in CI as locally: the parallelism comes from the matrix, and all workers in a job share one emulator.
 - GitHub Variables, the same names everywhere (`docs/deploy-setup.md`, `ci.yml`, `.env.example`): `FIREBASE_PROJECT_ID`, `GCP_REGION`, `CLOUD_SQL_INSTANCE`, `WIF_PROVIDER`, `DEPLOY_SERVICE_ACCOUNT`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`. No GitHub Secrets are needed. In `.env.example` they appear only as a comment, never as `NAME=`: an empty line there would override the local values above it.
-- Deploy job (push to `main` only, `needs` every test job, `concurrency` without cancel-in-progress, permissions `contents: read` and `id-token: write`):
+- Deploy job (push to `main` only, `needs` `static`, `backend`, `pwa` and `changes`, `concurrency` without cancel-in-progress, permissions `contents: read` and `id-token: write`):
   1. `google-github-actions/auth` with `vars.WIF_PROVIDER` and `vars.DEPLOY_SERVICE_ACCOUNT`. No keys.
   2. The Cloud SQL Auth Proxy at a pinned version on `127.0.0.1:5432`.
   3. Migrations: read `DB_OWNER_PASSWORD` with `gcloud secrets versions access`, `echo "::add-mask::..."` before any use, and run `dbmate up` as `app_owner` with `sslmode=disable` (the proxy encrypts). The password stays inside that step.
   4. Build with `VITE_USE_EMULATORS=false` and the `vars.VITE_*`.
   5. `npx firebase-tools deploy --only hosting,functions --project ${{ vars.FIREBASE_PROJECT_ID }} --non-interactive`.
   6. Health check that fails the job on anything but 200: `curl -fsS --retry 5 --retry-delay 10 https://<project-id>.web.app/api/health`. A check that passes on 403 hides a function nobody can call.
-- Preview job (pull requests from the same repository only, permissions `contents: read`, `id-token: write`, `pull-requests: write`): same auth and build, `npx firebase-tools hosting:channel:deploy pr-<number> --expires 7d --json`, read the channel URL from the JSON, and post or update one PR comment with it (for example `gh pr comment --edit-last` falling back to a new comment, with `GH_TOKEN: ${{ github.token }}`). Hosting only: no functions, no migrations. The preview's `/api` calls reach the live function.
+- Preview job (pull requests from the same repository only, `needs: static`, permissions `contents: read`, `id-token: write`, `pull-requests: write`): same auth and build, `npx firebase-tools hosting:channel:deploy pr-<number> --expires 7d --json`, read the channel URL from the JSON, and post or update one PR comment with it (for example `gh pr comment --edit-last` falling back to a new comment, with `GH_TOKEN: ${{ github.token }}`). Hosting only: no functions, no migrations. The preview's `/api` calls reach the live function.
 - Leave both jobs commented out until `docs/deploy-setup.md` is done. The pull request that enables them runs the preview first; merging it is the first deploy.

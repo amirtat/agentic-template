@@ -5,15 +5,15 @@ Work on a feature branch. `/product` starts it from an updated `main`. Every ste
 | # | Step | Session | Model | Command in Claude Code | What you do |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Spec | `/clear` | Sonnet (auto) | `/product <feature + what is out of scope>` | Answer questions, check the acceptance criteria and the UI contract (including mobile), commit |
-| 2 | E2E first | `/clear` | Sonnet (auto) | `/qa phase 1: write e2e tests for @<spec>` | Make sure they fail for the right reason, commit |
+| 2 | E2E first (full track only) | `/clear` | Sonnet (auto) | `/qa phase 1: write e2e tests for @<spec>` | Make sure they fail for the right reason, commit |
 | 3 | Plan | `/clear` | Opus (auto) | `/architect @<spec>`; if it asks questions, answer with `/architect <answers>` | Read it; don't approve yet |
-| 4 | Plan review | same session | Opus (auto) | `run plan-reviewer on the plan`, then `/architect revise: apply the issues you agree with` | Decide which issues to apply, approve, commit |
+| 4 | Plan review (full track only) | same session | Opus (auto) | `run plan-reviewer on the plan`, then `/architect revise: apply the issues you agree with` | Decide which issues to apply, approve, commit. Light track: approve the plan directly and commit |
 | 5 | Implement | `/clear` | Sonnet (auto) | `/dev @<plan>` | Read the diff |
 | 6 | Commit | - | - | commit (the message must not start with `docs:`) | Read the docs commit the hook adds |
-| 7 | Code review | `/clear` | Sonnet (auto) | `run code-reviewer on last commit`; in sensitive areas also `run security-reviewer on branch` (runs on Opus) | Decide which findings are real |
-| 8 | Fix | same session | Sonnet (session default) | `fix the Critical and Major items` | Separate commit |
-| 9 | Verify | `/clear` | Sonnet (auto) | `/qa @<spec> feature is fully implemented` | Commit the test report |
-| 10 | Push + deploy | - | - | push after your approval, open a PR, merge when CI is green; CI deploys | Before the merge, finish the plan's `before merge` owner steps. Check the live site visually, on mobile too |
+| 7 | Code review | `/clear` | Sonnet (auto) | `run code-reviewer on last commit`; in sensitive areas `run code-reviewer and security-reviewer on branch` in one message, so they run in parallel | Decide which findings are real |
+| 8 | Fix | same session | Sonnet (session default) | `fix the Critical and Major items` (of both reviewers) | One separate commit |
+| 9 | Verify | `/clear` | Sonnet (auto) | `/qa @<spec> feature is fully implemented` (runs this feature's E2E only; light track: writes them first) | Commit the test report |
+| 10 | Push + deploy | - | - | push after your approval, open a PR, merge when CI is green (the full E2E suite runs there); CI deploys | Before the merge, finish the plan's `before merge` owner steps. Check the live site visually, on mobile too |
 
 At the end of any step you can run `/handoff` and forward the report for an outside review.
 
@@ -21,6 +21,8 @@ At the end of any step you can run `/handoff` and forward the report for an outs
 
 - **Model:** set the session default to Sonnet once (`/model sonnet`). Each skill and agent then switches to its own model for the turn it runs. A plain follow-up message runs on the session default, so planning answers and revisions go through `/architect`.
 - **No Plan mode:** `/architect` writes the plan to a file. Don't use Claude Code's built-in Plan mode (Shift+Tab).
+- **Tracks:** `/product` writes `Track: full` or `Track: light` in the spec. Full when the feature touches auth, permissions, rules or policies, the data model, personal data, money or tenant boundaries; light otherwise. Light skips steps 2 and 4, and step 9 writes the E2E tests from the spec in a clean session.
+- **While one feature is in `/dev`,** the next one's spec and mockup can be prepared in parallel: they do not depend on the code. Plan it only after the previous feature is merged.
 - **A screen whose shape is still being explored:** skip step 2. In step 9, `/qa` writes the E2E tests from the spec in a clean session.
 - **Small fix** (a typo, a text change): steps 5, 6 and 7 only.
 - **Agent stuck or wrong:** read the file it wrote, fix the spec or the plan, and run the step again. Don't fix a wrong plan inside the code.

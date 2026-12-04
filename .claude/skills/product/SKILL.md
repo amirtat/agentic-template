@@ -28,7 +28,8 @@ Input: a feature request from the user. Output: one spec file at
 4. **Get the timestamp** from the shell (`date +%Y%m%d-%H%M`). Do not guess it. Name the feature in kebab-case, e.g. `specs/features/20261117-0930-export-results-csv.md`.
    <!-- Why: dev and qa derive their own file names from this one. A wrong or inconsistent name breaks that link. -->
 5. **Write the spec** with exactly these sections, in this order:
-   - **Summary**: what and why, two or three sentences.
+   - **Summary**: what and why, two or three sentences. End it with one line, `Track: full` or `Track: light`, and the reason (the tracks are in `CLAUDE.md`). When in doubt, full.
+     <!-- Why: the track decides whether /qa phase 1 and plan-reviewer run. Deciding it here, from the scope, keeps it out of the hands of a later step that wants to finish faster. -->
    - **User stories**: `As a <role>, I want ... so that ...`, using the roles in `docs/architecture.md`. Include at least one edge-case story.
    - **Acceptance criteria**: numbered (`AC1`, `AC2`, ...). Each one is observable and testable: a specific input or action and a specific result, including the status or error where the server is involved. Cover failure and permission cases, not only the happy path. Include at least one criterion for the mobile layout of any screen the feature adds or changes, and one for completing any new form or dialog with the keyboard alone.
      <!-- Why: dev and qa cite these numbers. Vague criteria ("works well") cannot be tested, so they get skipped. -->

@@ -31,7 +31,7 @@ Decide the mode from the request: a new plan, answers to your earlier questions,
    - **Owner steps**: everything the owner must do outside the code (secrets, console settings, DNS, third-party registrations), each marked `before merge` or `after deploy`. A step the deploy needs (for example a secret the function declares with `defineSecret`) is `before merge`. Write "none" if none.
      <!-- Why: where CI deploys on every merge to `main`, merging is the deploy. A missing secret fails the deploy halfway, possibly after the migration ran. -->
    `/dev` may later append an `## Amendments` section with owner-approved deviations. Keep it when you revise the plan.
-5. **Stop.** Tell the user the plan path and the next step: run the `plan-reviewer` agent on it. Do not touch application code or tests.
+5. **Stop.** Tell the user the plan path and the next step. Full track: run the `plan-reviewer` agent on it. Light track: the owner approves the plan directly, unless the plan turned out to touch anything the full track covers (a migration, a new endpoint that checks permissions, personal data): then say so in the Approach, mark the plan `Track: full`, and send it to `plan-reviewer`. Do not touch application code or tests.
    <!-- Why: reviewing a plan costs minutes; reviewing a wrong implementation costs hours. The user may edit the plan file or reply with changes. -->
 
 ## Revise (after plan review)

@@ -55,12 +55,16 @@ Read `product/` for what the product should be (`design-brief.md` for UI directi
 ## SDLC workflow
 Work flows through skills, each with one job and one output file under `specs/features/`:
 `/product` (spec) -> `/qa` phase 1 (E2E tests first) -> `/architect` (plan) -> `plan-reviewer` -> `/architect revise` -> `/dev` (implement) -> commit -> `code-reviewer` (+ `security-reviewer`) -> fix -> `/qa` (verify) -> `/handoff`.
+- **Two tracks.** `/product` sets the track in the spec, and `/architect` may raise it, never lower it.
+  - **Full**: the feature touches auth, permissions, rules or policies, the data model (new tables, columns or migrations), personal data, money, or tenant boundaries. Every step above.
+  - **Light**: everything else (screens over existing data and endpoints, copy, small fixes). Skip `/qa` phase 1 and `plan-reviewer`. `/qa` phase 2 writes the E2E tests from the spec in a fresh session.
+  <!-- Why: test-first E2E and plan review paid off on auth and data-model features, and cost a full session each on features with no risk to catch. -->
 - Start each skill in a fresh session (`/clear`), because every step reads the previous step's file. Two exceptions: plan review continues the plan session, and fixes continue the code-review session.
 - Do not use Claude Code's built-in Plan mode. `/architect` writes the plan to a file.
 - Each skill and agent sets its own model (`/architect`, `plan-reviewer` and `security-reviewer` on Opus, the rest on Sonnet). The setting lasts one turn, so keep the session default on Sonnet and run every planning turn through `/architect`, including answers and revisions.
 - `plan-reviewer`: after `/architect` writes a plan, before it is approved. Returns approve or revise. `/architect` weighs each issue against `CLAUDE.md` before applying it; a reviewer issue that breaks a rule here is declined with the reason.
 - `code-reviewer`: after the implementation is committed. Ask for it in plain words, naming the target: `run code-reviewer on last commit`. Targets: `last commit`, `commit <sha>`, `commit <name>`, `branch` (every commit since the branch left `main`) or `pr <number>`.
-- `security-reviewer`: same targets as `code-reviewer`. Run it on any change that touches auth, permissions, rules or policies, personal data, payments, or tenant boundaries. When the change spans more than one commit, review `branch` or the PR, not `last commit`.
+- `security-reviewer`: same targets as `code-reviewer`. Run it on any change that touches auth, permissions, rules or policies, personal data, payments, or tenant boundaries. When the change spans more than one commit, review `branch` or the PR, not `last commit`. When both reviewers apply, ask for them in one message (`run code-reviewer and security-reviewer on branch`) so they run in parallel, then fix the findings of both in one commit.
 <!-- Why: agents are started by asking for them; an `@name` typed by hand is plain text. `last commit` sees one commit only, so a fix made in an earlier commit of the same change goes unreviewed. -->
 - `/handoff`: a short structured report the owner forwards for an outside review.
 <!-- Why: separate roles keep each step focused, and a reviewer with a fresh context catches what the author no longer sees. Keep process details in the skills and agents, not here. -->
@@ -84,4 +88,6 @@ Work flows through skills, each with one job and one output file under `specs/fe
 {{TEST_RULES}}
 - Tests create their own uniquely named, invented data and never assume an empty database.
 - Run test suites one at a time, in the foreground. Never start a suite in the background or while another one runs.
+- Locally, E2E runs only the feature's spec files and the smoke specs. The full E2E suite runs in CI on the pull request, which is the gate before merge.
+  <!-- Why: the full suite ran in /dev, again in /qa, again on the PR and again on main. Locally it loaded the machine enough to fail at random, and every rerun cost minutes. -->
 <!-- Why: tests tied to changes grow coverage where the risk is. Two Playwright runs at once failed on browser teardown (`browserContext.close` timeouts) and looked like bugs. -->
