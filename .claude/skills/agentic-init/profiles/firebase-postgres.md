@@ -46,7 +46,11 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
   <!-- Why: the first feature's migration and its down section both failed on that order, and only the round trip showed it. -->
 - In the same migration that creates a table: `enable row level security`, `force row level security`, explicit policies per operation, and the `grant`s the runtime role needs. Nothing else is granted.
 - Two database roles. `app_owner` owns the schema and runs migrations. `app_runtime` is what the API connects as: it owns no table, has no `BYPASSRLS`, and is never `postgres` or a member of `cloudsqlsuperuser`.
-- Emails and user principal names are stored and compared in lower case.
+- Emails and user principal names are stored in lower case, enforced with `CHECK (email = lower(email))`, and looked up with a plain `email = $1` on a `(tenant_id, email)` index. Lower-case the input before the query. Never compare `lower(email) = $1`: under RLS the planner cannot use an expression index (`lower()` is not leakproof), so the lookup scans the whole tenant on every request.
+- Lower-case emails with ASCII rules only, and refuse non-ASCII addresses: JavaScript folds some Unicode letters (the Kelvin sign) into plain ASCII, so two different addresses could match.
+- A view over a table with RLS is created `WITH (security_invoker = true)`. Without it the view runs as its owner, whose policies may return every tenant's rows.
+- A row that grants something (a role, a permission) is revoked with a timestamp, not deleted, and every read goes through one view or function that filters revoked rows. A guard test fails when application code reads the table directly, case-insensitively. A partial unique index on active rows lets a revoked grant be given again.
+- A feature's schema changes live in one migration file. dbmate runs each file in its own transaction, so two files can leave production half-migrated when the second fails, with the deploy stopped and old code running on the new schema. A new constraint over existing data first checks the data and raises a clear error, never deletes rows to make it pass.
 - Multi-step writes run in one transaction.
 ### API
 - One Express app exported as `api` (`onRequest`, region and runtime options in `functions/src/config.js`). Routes in `functions/src/routes/`, one file per area.
@@ -72,6 +76,9 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
 - Each public route runs its rate limiter first, then its own 100 KB body limit (`requireBodyLimit`). The public router is mounted before the app-wide body limit, so a guard test walks it and fails, naming the route, when either middleware is missing or out of order.
   <!-- Why: mounted after the app-wide limit, an oversized request got 413 without counting toward the rate limit; mounted before it without its own limit, a public route accepted 1 MB with no sign-in. -->
 - Return safe error messages with the right status; log details with `logger`, never personal data.
+- Heavy work (parsing an uploaded file) runs in its own function with its own memory, timeout, `concurrency: 1` and `maxInstances`, served by its own Hosting rewrite placed before `/api/**`, so one large request never takes down the shared API instance. Measure its peak memory on the deploy runtime's Node version (other versions differ by about 100 MiB) and keep it under 60% of the limit.
+- Parsing untrusted archives (xlsx is a zip): inflate only the parts the parser needs, count the bytes actually inflated and stop at a cap, never trust the sizes the file declares, and hand the parser a new archive built from the measured parts. Refuse parts the index does not list, sizes that disagree, and anything past the cap.
+- Never run a regular expression over large untrusted input: patterns such as an unclosed comment can take time that grows with the square of the input. Cap the size and scan with `indexOf`.
 - Small connection pool per instance (`max` 5). The database password comes from Secret Manager (`defineSecret('DB_PASSWORD')`, declared in the function's `secrets`), never from code or committed config.
 - `functions/src/db.js` picks the connection, failing closed:
   1. `CLOUD_SQL_INSTANCE` set: the Cloud SQL connector (`@google-cloud/cloud-sql-connector`, public IP, password auth), user and database from `DB_USER` and `DB_NAME`, password from `DB_PASSWORD` at request time, not at module load. If `DB_USER` or `DB_NAME` is missing, throw an error that names it.
@@ -103,7 +110,8 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
 - Pages in `src/pages/`, shared UI in `src/components/`, one PascalCase component per file. Shared primitives (button, card, field, text and number input, segmented control, status pill, data table with a mobile card list, page header, app header, save bar, language switcher) live in `src/components/ui/` and are built before the screens that need them.
 - Google sign-in button: Google's light button style with the official "G" from Google's sign-in branding package. The package's SVGs carry broken design-tool metadata and render through `foreignObject`: extract the mark with a script, drop the `data-figma-*` attributes, validate the XML, render it to a 3x PNG with Playwright, and use the PNG (keep the SVG as the source).
 - All user-facing text in `src/i18n/<lang>.json` (the primary language's code, for example `en.json`), read through one `t()` helper.
-- No hardcoded colors or sizes; values live in `src/styles/tokens.css`.
+- No hardcoded colors or sizes; values live in `src/styles/tokens.css`. A unit test collects every `var(--name)` in `src/` and fails when the name is not defined in `tokens.css` (variables the code sets itself are allowed). A missing token makes the browser drop the whole rule without any error.
+- Native `<select>` goes through one shared `Select` in `src/components/ui/`: `appearance: none`, our own chevron (`aria-hidden`) placed with `inset-inline-end` and matching `padding-inline-end`, so the browser's arrow never sits on the field's edge.
 
 ## SECURITY_RULES
 - Two layers, both required: the API checks authentication and role on every route, and RLS enforces the tenant boundary in the database even if a route forgets a filter. Client checks are UX only.
@@ -127,6 +135,8 @@ Config comes from `.env`. First time on a machine: `cp .env.example .env`, then 
 - E2E sign-in happens once per run: a `setup` project signs in and saves `storageState({ path: 'e2e/.auth/<role>.json', indexedDB: true })` (Firebase Auth keeps its session in IndexedDB); the other projects depend on it and load that state. Tests of the sign-in flow itself opt out with `test.use({ storageState: { cookies: [], origins: [] } })`. `e2e/.auth/` is git-ignored. In the emulator's Google sign-in page, pick the account with `popup.getByText(email).first()` (the email appears twice). Workers are capped at 2, since all tests share one emulator. Never raise timeouts to hide contention.
   <!-- Why: signing in through the emulator popup in every beforeEach made 1 to 5 tests time out per run, different ones each time. -->
 - Data an E2E test creates gets a random suffix (`crypto.randomUUID().slice(0, 8)`), never `Date.now()`: two workers can start in the same millisecond, and the second hits a duplicate-name error that looks like a timeout.
+- Playwright runs with `trace: 'on-first-retry'`, and the CI artifact includes `test-results/`, so a failing CI test always leaves a trace.
+- Keyboard tests on a native `<select>` press ArrowDown without Enter. On macOS desktop Chromium ArrowDown opens the popup and the test fails locally; CI on Linux is the gate. Opening a file chooser with Enter sometimes does nothing in Chromium: wait for the `filechooser` event and retry the key press a few times.
 - When a screen renders both a desktop table and mobile cards and CSS hides one, locators are scoped to the visible container (`testInfo.project.name` picks it). A check that something is hidden must look in the container that would show it; otherwise it passes even when the feature is broken.
 
 ## Multi-tenant
