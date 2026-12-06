@@ -68,6 +68,7 @@ Rules:
 - Prefer updating over creating. Create a new flow doc only for a genuinely new flow.
 - A new flow doc must follow the structure and naming of the existing flow docs, and must be added to the index in docs/README.md.
 - You may update docs/architecture.md if the overall structure changed.
+- When the diff deletes or renames a file, search docs/ and feature-index/index.yaml for its old path or name and update every place that still mentions it, in older flow docs too.
 - Keep feature-index/index.yaml in step: when a feature is added or its files, data or flow doc change, add or update its entry (id, name, what, files, data, docs). Remove entries only for features the diff deletes. Keep the YAML valid.
 - Keep docs lean: bullets over prose, link to code paths instead of pasting code, no personal data.
 - Never touch product/ (the owner's documents: design brief, product spec, roadmap).

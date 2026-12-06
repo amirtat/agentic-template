@@ -48,7 +48,7 @@ Read `product/` for what the product should be (`design-brief.md` for UI directi
 ## Security and privacy
 <!-- CUSTOMIZE: /agentic-init fills the profile-specific list -->
 {{SECURITY_RULES}}
-- Never read, print or copy `.env`, key files or service-account files. A hook blocks this; do not work around it. The hook blocks only you: when a blocked file must be created or committed, give the owner the exact command and let them run it in their own terminal. Never suggest a bypass (there is no `git add --no-verify`). Env files that hold no secrets can be listed in `.claude/public-env-files`, with the owner's approval.
+- Never read, print or copy `.env`, key files or service-account files. A hook blocks this; do not work around it. The hook blocks only you: when a blocked file must be created or committed, give the owner the exact command and let them run it in their own terminal. Never suggest a bypass (there is no `git add --no-verify`), and never write a script that loads `.env` to get around the block: start servers and tests only through the project's own commands (`playwright.config.js`, npm scripts). Env files that hold no secrets can be listed in `.claude/public-env-files`, with the owner's approval.
 - Personal data (names, phone numbers, ID numbers, emails) never goes into logs, test fixtures, docs or commit messages. Tests use invented data.
 <!-- Why: security rules are cheap to follow and expensive to fix after a leak. -->
 
@@ -88,6 +88,6 @@ Work flows through skills, each with one job and one output file under `specs/fe
 {{TEST_RULES}}
 - Tests create their own uniquely named, invented data and never assume an empty database.
 - Run test suites one at a time, in the foreground. Never start a suite in the background or while another one runs.
-- Locally, E2E runs only the feature's spec files and the baseline smoke test (the one `/agentic-init` adds, which loads the home page). Spec files whose name only contains "smoke" do not count as smoke tests. The full E2E suite runs in CI on the pull request, which is the gate before merge.
+- Locally, E2E runs only the spec files the feature added or changed (including older specs it edited) and the baseline smoke test (the one `/agentic-init` adds, which loads the home page). Spec files whose name only contains "smoke" do not count as smoke tests. The full E2E suite runs in CI on the pull request, which is the gate before merge.
   <!-- Why: the full suite ran in /dev, again in /qa, again on the PR and again on main. Locally it loaded the machine enough to fail at random, and every rerun cost minutes. -->
 <!-- Why: tests tied to changes grow coverage where the risk is. Two Playwright runs at once failed on browser teardown (`browserContext.close` timeouts) and looked like bugs. -->
