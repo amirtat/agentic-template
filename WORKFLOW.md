@@ -15,7 +15,7 @@ Work on a feature branch. `/product` starts it from an updated `main`. Every ste
 | 9 | Verify | `/clear` | Sonnet (auto) | `/qa @<spec> feature is fully implemented` (runs this feature's E2E only; light track: writes them first) | Commit the test report, and push it with the last fix: a later push re-runs the full PR CI, because the PR's changes are compared as a whole |
 | 10 | Push + deploy | - | - | push after your approval, open a PR, merge when CI is green (the full E2E suite runs there); CI deploys | Before the merge, finish the plan's `before merge` owner steps. Check the live site visually, on mobile too |
 
-At the end of any step you can run `/handoff` and forward the report for an outside review.
+Every step ends by updating `specs/STATUS.md`, the shared status that every session reads first. At the end of any step you can also run `/handoff`: it rewrites that file from the repo's state and gives a report to forward for an outside review.
 
 ## Notes
 

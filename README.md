@@ -48,7 +48,7 @@ global/install-global.mjs      One-time setup for ~/.claude on your machine
 | `/dev` | Implements an approved plan with unit and integration tests. Runs on Sonnet. |
 | `/design-brief` | Interviews you and writes the visual direction and a design tokens file. |
 | `/bootstrap-docs` | One-time docs for an existing codebase, using parallel explore subagents. |
-| `/handoff` | A short structured report to forward to an outside reviewer. |
+| `/handoff` | Rewrites `specs/STATUS.md` (the shared status every session reads first) and gives a short structured report to forward to an outside reviewer. |
 
 ### Subagents
 

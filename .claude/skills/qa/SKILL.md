@@ -30,7 +30,7 @@ Full-track features only (see the tracks in `CLAUDE.md`). If the spec says `Trac
    - **Failing for the expected reason:** the feature is missing (element, route or message not found, wrong status for a missing endpoint), not a setup or syntax error (import error, bad config, app not running, login helper broken, timeout waiting for the server).
    <!-- Why: a test that fails for the wrong reason proves nothing, and will "pass" for the wrong reason later. -->
    Fix setup and syntax problems in your tests. If the cause is environment (server or emulator down, database missing), report it and ask.
-4. **Report**, per test: collected yes/no, failure reason, and whether that reason is the expected one. List any criterion you could not turn into a test and why. Stop.
+4. **Report**, per test: collected yes/no, failure reason, and whether that reason is the expected one. List any criterion you could not turn into a test and why. Stop. Before you stop, update `specs/STATUS.md` (CLAUDE.md, "Status file"): this step, the next step as an exact command or prompt, and anything waiting for the owner.
 
 ## Phase 2: verify after implementation
 
@@ -50,7 +50,7 @@ Full-track features only (see the tracks in `CLAUDE.md`). If the spec says `Trac
    - Locator changes made (or "none").
    - Failures: criterion, test, one-line cause.
    - Uncovered criteria or gaps.
-9. **Tell the user** the report path and the overall verdict.
+9. **Tell the user** the report path and the overall verdict. Before you stop, update `specs/STATUS.md` (CLAUDE.md, "Status file") with the verdict and the next step.
 
 ## Do not
 
