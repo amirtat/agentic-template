@@ -45,7 +45,7 @@ Input: a feature request from the user. Output: one spec file at
    - **Out of scope**: what this feature deliberately does not do, including nearby known limitations from `docs/architecture.md` that you are not fixing.
    - **Open questions**: unresolved, non-blocking decisions, each with a suggested default.
 6. **Check against the docs.** Labels follow the tone and state patterns in `product/design-brief.md`. Nothing contradicts a flow doc unless the spec says the behavior is changing.
-7. **Report** the file path and list the open questions.
+7. **Report** the file path and list the open questions. Before you stop, update `specs/STATUS.md` (CLAUDE.md, "Status file"): this step, the next step as an exact command or prompt, and anything waiting for the owner.
 
 <!-- CUSTOMIZE: the spec sections and the AC numbering scheme. If you change step 5, keep a testable-criteria section and a UI contract so downstream steps still have something to work from. -->
 

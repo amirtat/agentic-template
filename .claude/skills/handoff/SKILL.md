@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Writes a short structured status report of the current SDLC step for the owner to forward to an outside reviewer (another AI session, a teammate or a client). Covers the step, files and commits, check results, decisions needed and open risks. Use at the end of any step when the user asks for a handoff or summary for review.
+description: Rewrites specs/STATUS.md from the repo's real state, then writes a short structured status report of the current SDLC step for the owner to forward to an outside reviewer (another AI session, a teammate or a client). Covers the step, files and commits, check results, decisions needed and open risks. Use at the end of any step when the user asks for a handoff or summary for review.
 model: sonnet
 ---
 
@@ -12,7 +12,8 @@ The owner forwards this report to a reviewer who does not see this session but c
 
 1. Work out the current feature and step from this session and from `specs/features/` (the newest set of files with one prefix).
 2. Run `git status --short`, `git log --oneline -n 8`, and the current branch name. Use the real output.
-3. Reply in this exact format, as one code block so it copies cleanly. Write it in the language the owner uses in this session; keep the headings below in that language too.
+3. Rewrite `specs/STATUS.md` (its sections are in the file; CLAUDE.md, "Status file") from steps 1 and 2 and from this session: what is live (from `git log` on `main`), the current feature, step and branch, the exact next step, decisions, what waits on others, small items, and one new line in "Recent steps". Keep decisions and items that are still true; drop what is done. Leave it uncommitted unless the user asks.
+4. Reply in this exact format, as one code block so it copies cleanly. Write it in the language the owner uses in this session; keep the headings below in that language too.
 
 ```
 ## Handoff: <feature name> | Step <n>: <step name>

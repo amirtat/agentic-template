@@ -67,7 +67,13 @@ Work flows through skills, each with one job and one output file under `specs/fe
 - `code-reviewer`: after the implementation is committed. Ask for it in plain words, naming the target: `run code-reviewer on last commit`. Targets: `last commit`, `commit <sha>`, `commit <name>`, `branch` (every commit since the branch left `main`) or `pr <number>`.
 - `security-reviewer`: same targets as `code-reviewer`. Run it on any change that touches auth, permissions, rules or policies, personal data, payments, or tenant boundaries. When the change spans more than one commit, review `branch` or the PR, not `last commit`. When both reviewers apply, ask for them in one message (`run code-reviewer and security-reviewer on branch`) so they run in parallel, then fix the findings of both in one commit.
 <!-- Why: agents are started by asking for them; an `@name` typed by hand is plain text. `last commit` sees one commit only, so a fix made in an earlier commit of the same change goes unreviewed. -->
-- `/handoff`: a short structured report the owner forwards for an outside review.
+- `/handoff`: rewrites `specs/STATUS.md` from the repo's real state, then gives a short structured report the owner forwards for an outside review.
+
+## Status file
+- `specs/STATUS.md` is the project's shared status: what is live, the current feature and step, the exact next step, the owner's decisions, what waits on others, and the recent steps. Several people and assistants work on the project from different accounts and sessions, and this file is the one place they all read.
+- Read it first, before anything else, at the start of every session and every step.
+- Update it at the end of every step (each skill's report), after reviewer findings are decided, and whenever the owner relays a decision: overwrite the sections, add one line to "Recent steps" and keep only the last 8. Facts come from the tools (`git log`, `git status`, test output), never from memory. No secrets and no personal data.
+- Commit it with the step's own commit. A step that stops before a commit leaves it changed and uncommitted, and the next commit carries it.
 <!-- Why: separate roles keep each step focused, and a reviewer with a fresh context catches what the author no longer sees. Keep process details in the skills and agents, not here. -->
 
 ## Docs

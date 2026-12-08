@@ -38,7 +38,7 @@ Decide the mode from the request: a new plan, answers to your earlier questions,
 
 6. **Read** the plan file and the `plan-reviewer` report from this session. If there is no report in the session, ask the user to paste it.
 7. **Apply** the issues the user agreed to, or, if the user said "the issues you agree with", the ones you agree with. For each issue you do not apply, give one line on why.
-8. **Do not** run `plan-reviewer` again unless the user asks. Report what changed in the plan, section by section, and stop. Approval is the user's.
+8. **Do not** run `plan-reviewer` again unless the user asks. Report what changed in the plan, section by section, and stop. Approval is the user's. Before you stop, update `specs/STATUS.md` (CLAUDE.md, "Status file"): this step, the next step as an exact command or prompt, and anything waiting for the owner.
 
 ## Do not
 
