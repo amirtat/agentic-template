@@ -8,4 +8,11 @@ node scripts/check-copy.mjs --staged || {
   echo "pre-commit: fix the problems above, stage the files again, and commit."
   exit 1
 }
+# Every commit of a step carries the shared status file (CLAUDE.md, "Status file").
+# The docs hook commits only docs and sets UPDATE_DOCS=1, so it is exempt.
+if [ -z "$UPDATE_DOCS" ] && [ -f specs/STATUS.md ] && ! git diff --quiet -- specs/STATUS.md; then
+  echo "pre-commit: specs/STATUS.md has unstaged changes. Stage it with this commit (git add specs/STATUS.md):"
+  echo "every commit carries the status file (CLAUDE.md, \"Status file\")."
+  exit 1
+fi
 exit 0

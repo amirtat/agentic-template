@@ -139,7 +139,7 @@ fi
 
 git add -A -- "${files[@]}" || { log "git add failed"; exit 1; }
 # --only + explicit paths: commits just these files even if the user has other things staged.
-if git commit --only -q -m "docs: update for $short" -- "${files[@]}"; then
+if UPDATE_DOCS=1 git commit --only -q -m "docs: update for $short" -- "${files[@]}"; then
   log "committed docs: update for $short (${#files[@]} file(s): ${files[*]})"
 else
   log "git commit failed"
