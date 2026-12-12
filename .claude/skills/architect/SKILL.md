@@ -38,6 +38,7 @@ Decide the mode from the request: a new plan, answers to your earlier questions,
 
 6. **Read** the plan file and the `plan-reviewer` report from this session. If there is no report in the session, ask the user to paste it.
 7. **Apply** the issues the user agreed to, or, if the user said "the issues you agree with", the ones you agree with. For each issue you do not apply, give one line on why.
+   From the third review round on, the remaining issues are usually text that one revision changed and another did not. When the user asks for another round, apply low issues, and medium issues that only bring the plan, spec and tests into line, without asking; stop only for a high issue or a medium issue that changes behavior. Before each round, suggest that the user commits the work in progress, since nothing is committed while the plan is under review.
 8. **Do not** run `plan-reviewer` again unless the user asks. Report what changed in the plan, section by section, and stop. Approval is the user's. Before you stop, update `specs/STATUS.md` (CLAUDE.md, "Status file"): this step, the next step as an exact command or prompt, and anything waiting for the owner.
 
 ## Do not
