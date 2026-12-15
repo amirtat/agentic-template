@@ -7,13 +7,13 @@ Work on a feature branch. `/product` starts it from an updated `main`. Every ste
 | 1 | Spec | `/clear` | Sonnet (auto) | `/product <feature + what is out of scope>` | Answer questions, check the acceptance criteria and the UI contract (including mobile), commit |
 | 2 | E2E first (full track only) | `/clear` | Sonnet (auto) | `/qa phase 1: write e2e tests for @<spec>` | Make sure they fail for the right reason, commit |
 | 3 | Plan | `/clear` | Opus (auto) | `/architect @<spec>`; if it asks questions, answer with `/architect <answers>` | Read it; don't approve yet |
-| 4 | Plan review (full track only) | same session | Opus (auto) | `run plan-reviewer on the plan`, then `/architect revise: apply the issues you agree with` | Decide which issues to apply, approve, commit. Light track: approve the plan directly and commit |
+| 4 | Plan review (full track, or a light plan with a new dependency or shared UI component) | same session | Opus (auto) | `run plan-reviewer on the plan`, then `/architect revise: apply the issues you agree with` | Decide which issues to apply, approve, commit. Light track: approve the plan directly and commit |
 | 5 | Implement | `/clear` | Sonnet (auto) | `/dev @<plan>` | Read the diff |
 | 6 | Commit | - | - | commit (the message must not start with `docs:`) | Read the docs commit the hook adds |
 | 7 | Code review | `/clear` | Sonnet (auto) | `run code-reviewer on last commit`; in sensitive areas `run code-reviewer and security-reviewer on branch` in one message, so they run in parallel | Decide which findings are real |
 | 8 | Fix | same session | Sonnet (session default) | `fix the Critical and Major items` (of both reviewers) | One separate commit |
 | 9 | Verify | `/clear` | Sonnet (auto) | `/qa @<spec> feature is fully implemented` (runs this feature's E2E only; light track: writes them first) | Commit the test report, and push it with the last fix: a later push re-runs the full PR CI, because the PR's changes are compared as a whole |
-| 10 | Push + deploy | - | - | push after your approval, open a PR, merge when CI is green (the full E2E suite runs there); CI deploys | Before the merge, finish the plan's `before merge` owner steps. Check the live site visually, on mobile too |
+| 10 | Push + deploy | - | - | push after your approval, open the PR as a draft, mark it ready (only a ready PR runs the full CI), merge when CI is green (the full E2E suite runs there); CI deploys | Before the merge, finish the plan's `before merge` owner steps. Check the live site visually, on mobile too. Then `/handoff` (it fetches and reads the PR state, so STATUS shows the feature as live) |
 
 Every step ends by updating `specs/STATUS.md`, the shared status that every session reads first. At the end of any step you can also run `/handoff`: it rewrites that file from the repo's state and gives a report to forward for an outside review.
 

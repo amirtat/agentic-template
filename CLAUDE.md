@@ -58,7 +58,7 @@ Work flows through skills, each with one job and one output file under `specs/fe
 `/product` (spec) -> `/qa` phase 1 (E2E tests first) -> `/architect` (plan) -> `plan-reviewer` -> `/architect revise` -> `/dev` (implement) -> commit -> `code-reviewer` (+ `security-reviewer`) -> fix -> `/qa` (verify) -> `/handoff`.
 - **Two tracks.** `/product` sets the track in the spec, and `/architect` may raise it, never lower it.
   - **Full**: the feature touches auth, permissions, rules or policies, the data model (new tables, columns or migrations), personal data, money, or tenant boundaries. Every step above.
-  - **Light**: everything else (screens over existing data and endpoints, copy, small fixes). Skip `/qa` phase 1 and `plan-reviewer`. `/qa` phase 2 writes the E2E tests from the spec in a fresh session.
+  - **Light**: everything else (screens over existing data and endpoints, copy, small fixes). Skip `/qa` phase 1 and `plan-reviewer`. `/qa` phase 2 writes the E2E tests from the spec in a fresh session. A light plan that adds a third-party dependency or a new shared UI component still goes to `plan-reviewer`.
   <!-- Why: test-first E2E and plan review paid off on auth and data-model features, and cost a full session each on features with no risk to catch. -->
 - Start each skill in a fresh session (`/clear`), because every step reads the previous step's file. Two exceptions: plan review continues the plan session, and fixes continue the code-review session.
 - Do not use Claude Code's built-in Plan mode. `/architect` writes the plan to a file.
@@ -89,6 +89,9 @@ Work flows through skills, each with one job and one output file under `specs/fe
 - Run lint and `npm run check-copy` before committing.
 - Never commit unless asked; leave changes uncommitted until then. Review fixes go in their own commit.
 - Never push, force-push, or touch `main` without explicit approval.
+- Open a pull request as a draft while work continues; mark it ready for review only when the step is done. Only a ready pull request runs the full CI.
+  <!-- Why: on a private repository GitHub Actions minutes are a monthly quota. E2E on every push to an open PR used most of it, and CI stopped until the owner raised the budget. -->
+- After a pull request is merged, start the next work from `origin/main` (`git fetch` first). Local `main` does not move by itself.
 
 ## Testing policy
 - No backfill: do not write tests for existing code just to raise coverage.
