@@ -13,6 +13,7 @@ Most steps are copy-paste into **Cloud Shell** (console.cloud.google.com, projec
 ## Step 0: access (project owner, about 10 minutes)
 
 - Create the Firebase project, upgrade it to Blaze, and set a budget alert.
+- **GitHub Actions minutes (private repository):** the free plan includes a monthly quota, and a new organization often has an Actions budget of $0, which blocks CI when the quota runs out ("Usage blocked"). In the organization's Settings -> Billing and licensing: add a payment method, then in Budgets and alerts edit the Actions budget to a small cap (for example $30 a month). Leave the other $0 budgets (Packages, Git LFS, Codespaces) as they are.
 - Grant the developer these roles (Console: IAM & Admin -> IAM -> Grant access):
   - `Editor`
   - `Project IAM Admin` (lets the developer grant the narrow, temporary roles below)

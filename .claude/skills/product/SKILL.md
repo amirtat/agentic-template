@@ -14,7 +14,9 @@ Input: a feature request from the user. Output: one spec file at
 0. **Start the feature branch.** Run `git branch --show-current` and `git status --porcelain`.
    - On `main` with a clean working tree: `git pull --ff-only`, then `git checkout -b feat/<kebab-case-name>` (the same name as the spec file).
    - On `main` with uncommitted changes, or if the pull fails: stop and report. Do not stash, reset or merge.
-   - Already on another branch: ask whether this feature continues there or starts fresh from `main`.
+   - Already on another branch: run `git fetch` and `gh pr list --head <branch> --state all`. If that branch's pull request is merged, the branch is done: with a clean tree, start fresh from `origin/main` (`git switch -c feat/<name> origin/main`) without asking; carry over only this session's uncommitted spec files. Otherwise ask whether this feature continues there or starts fresh from `origin/main`.
+     <!-- Why: a follow-up spec assumed the old branch "had no PR yet" and planned to ship there, when its PR had already been merged. -->
+   - Then switch local `main` to `origin/main` when it is behind (`git fetch` and `git branch -f main origin/main` while on another branch), so later diffs against `main` are true.
    <!-- Why: `main` on this machine does not update itself after a merge on GitHub. A branch cut from a stale `main` lacks the last merged work and conflicts later. -->
 1. **Read the ground truth.** `CLAUDE.md`, `docs/README.md`, `feature-index/index.yaml`, the relevant `docs/flows/*.md`, and `product/design-brief.md`. If `product/roadmap.md` exists, find the feature's row (scope, dependencies) and say which row this spec covers; if `product/spec.md` exists, read its sections for this feature. Items the product spec marks as add-ons or out of scope go under Out of scope unless the user asks for them.
    <!-- Why: the flows describe current behavior and the brief sets copy and states. A spec written without them contradicts the app or invents UI. -->
@@ -45,6 +47,8 @@ Input: a feature request from the user. Output: one spec file at
    - **Out of scope**: what this feature deliberately does not do, including nearby known limitations from `docs/architecture.md` that you are not fixing.
    - **Open questions**: unresolved, non-blocking decisions, each with a suggested default.
 6. **Check against the docs.** Labels follow the tone and state patterns in `product/design-brief.md`. Nothing contradicts a flow doc unless the spec says the behavior is changing.
+   **Check every screen the new states reach.** For each state the feature creates (a cycle opens, an order ships, an item is locked), list the existing screens that show related information (the home page and its empty state, the navigation, counters and banners) and write what each shows in that state. A line like "nothing else on the page changes" is written only after this check.
+   <!-- Why: the home page kept "when a cycle opens you'll see it here" while a cycle was open, because the spec said the home page would not change. The owner found it live. -->
 7. **Report** the file path and list the open questions. Before you stop, update `specs/STATUS.md` (CLAUDE.md, "Status file"): this step, the next step as an exact command or prompt, and anything waiting for the owner.
 
 <!-- CUSTOMIZE: the spec sections and the AC numbering scheme. If you change step 5, keep a testable-criteria section and a UI contract so downstream steps still have something to work from. -->
