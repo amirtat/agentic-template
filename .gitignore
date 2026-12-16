@@ -6,6 +6,7 @@ coverage/
 .firebase/
 playwright-report/
 test-results/
+visual-checks/
 
 # Secrets: never commit. .env.example is the committed list of variable names.
 .env
