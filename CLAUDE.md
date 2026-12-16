@@ -89,6 +89,7 @@ Work flows through skills, each with one job and one output file under `specs/fe
 - Run lint and `npm run check-copy` before committing.
 - Never commit unless asked; leave changes uncommitted until then. Review fixes go in their own commit.
 - Never push, force-push, or touch `main` without explicit approval.
+- A commit that is already pushed is never amended or rebased (that needs a force-push); fix it with a new commit.
 - Open a pull request as a draft while work continues; mark it ready for review only when the step is done. Only a ready pull request runs the full CI.
   <!-- Why: on a private repository GitHub Actions minutes are a monthly quota. E2E on every push to an open PR used most of it, and CI stopped until the owner raised the budget. -->
 - After a pull request is merged, start the next work from `origin/main` (`git fetch` first). Local `main` does not move by itself.
