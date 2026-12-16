@@ -48,6 +48,8 @@ Input: a feature request from the user. Output: one spec file at
    - **Open questions**: unresolved, non-blocking decisions, each with a suggested default.
 6. **Check against the docs.** Labels follow the tone and state patterns in `product/design-brief.md`. Nothing contradicts a flow doc unless the spec says the behavior is changing.
    **Check every screen the new states reach.** For each state the feature creates (a cycle opens, an order ships, an item is locked), list the existing screens that show related information (the home page and its empty state, the navigation, counters and banners) and write what each shows in that state. A line like "nothing else on the page changes" is written only after this check.
+   **People with two roles.** For a user who holds two roles at once (a VP HR who also manages people, a manager who is also an employee), write what each screen shows them and which role grants it. A role that grants no extra data says so.
+   <!-- Why: the owner saw a VP HR read an employee's ratings and took it for an HR leak; it came from her place as the employee's ancestor manager, which the spec allowed but never spelled out for that person. -->
    <!-- Why: the home page kept "when a cycle opens you'll see it here" while a cycle was open, because the spec said the home page would not change. The owner found it live. -->
 7. **Report** the file path and list the open questions. Before you stop, update `specs/STATUS.md` (CLAUDE.md, "Status file"): this step, the next step as an exact command or prompt, and anything waiting for the owner.
 
