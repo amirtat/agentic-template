@@ -90,6 +90,8 @@ Work flows through skills, each with one job and one output file under `specs/fe
 - Never commit unless asked; leave changes uncommitted until then. Review fixes go in their own commit.
 - Never push, force-push, or touch `main` without explicit approval.
 - A commit that is already pushed is never amended or rebased (that needs a force-push); fix it with a new commit.
+- Never push a commit that changes only tooling files (`specs/STATUS.md`, `docs/`, `specs/`) to a pull request that is ready and already green: CI decides what to run from the whole pull request's diff, so it reruns the full E2E for code it already passed. Leave such a commit local and let the next code commit or the next branch carry it. When a ready PR's last run was cancelled for this reason, it may be merged only if every commit after its last green run changes tooling files alone: `main` does not run E2E.
+  <!-- Why: a status-only push to a green PR started a full CI run of about 85 billed minutes; it was cancelled and the PR merged on its previous green run. -->
 - Open a pull request as a draft while work continues; mark it ready for review only when the step is done. Only a ready pull request runs the full CI.
   <!-- Why: on a private repository GitHub Actions minutes are a monthly quota. E2E on every push to an open PR used most of it, and CI stopped until the owner raised the budget. -->
 - After a pull request is merged, start the next work from `origin/main` (`git fetch` first). Local `main` does not move by itself.
