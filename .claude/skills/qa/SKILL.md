@@ -20,7 +20,8 @@ Full-track features only (see the tracks in `CLAUDE.md`). If the spec says `Trac
      <!-- Why: role and label locators test what users see and survive refactors. Test ids couple tests to markup. -->
    - Use the exact labels, headings and messages from the contract, with `exact: true` on name and text locators (`getByRole` names match substrings by default, so "חברות" also finds "ניהול חברות").
    - Count with `await expect(locator).toHaveCount(n)`, which waits; `expect(await locator.count())` does not wait and fails on a slower runner.
-   - A test that applies to one project only calls `test.skip(testInfo.project.name !== 'mobile', 'mobile only')`; never return early, which reports a pass.
+   - A test that applies to one project only calls `test.skip(testInfo.project.name !== 'mobile', 'mobile only')`; never return early, which reports a pass. Never skip on a data or setup condition (`test.skip(!setup.ok)`): a broken setup must fail the test, not hide it.
+     <!-- Why: a test skipped itself when its anonymous sign-up setup failed, so a broken emulator setting would have turned it green in CI. -->
    - Every test runs in both Playwright projects, `desktop` and `mobile`. Where the contract lists a mobile difference, branch on the project name (`testInfo.project.name`) and assert the mobile behavior. Add at least one check that the page has no horizontal scroll on mobile (`document.documentElement.scrollWidth <= window.innerWidth`).
    - Accessibility: every test that reaches a screen or opens a dialog calls `expectNoA11yViolations(page)` from `e2e/a11y.js` in that state. For each form or dialog the feature adds, one test completes it with the keyboard alone (Tab, Shift+Tab, Enter, Escape) and checks where focus lands.
    - Set up the contract's "assumed test data" explicitly, with invented data. Each test creates what it needs and does not depend on another test's leftovers or on run order.
@@ -51,6 +52,8 @@ Full-track features only (see the tracks in `CLAUDE.md`). If the spec says `Trac
    - Result per level (unit, integration, E2E desktop, E2E mobile, accessibility checks, lint, copy check): command run, passed / failed / not run counts. For accessibility, list any axe rule that failed and where.
    - Acceptance criteria table: `AC#`, covering test(s), status. Use the spec's own numbers and wording for every criterion, one row each, not the numbers in test titles (they drift). A criterion with no test is a row marked uncovered.
    - Locator changes made (or "none").
+   - The step 5a table: every hunk another step made to existing E2E files since phase 1, classed as locator-only, wait or timing only, copy changed by an owner decision (name it), assertion loosened or removed, or new or stricter. "No locators changed" by this step does not replace it.
+     <!-- Why: a QA report said "no locators changed" while /dev had changed five phase 1 tests, one of them a loosened assertion with an owner decision behind it; the review happened only because the owner asked. -->
    - Failures: criterion, test, one-line cause.
    - Uncovered criteria or gaps.
 9. **Tell the user** the report path and the overall verdict. Before you stop, update `specs/STATUS.md` (CLAUDE.md, "Status file") with the verdict and the next step.
