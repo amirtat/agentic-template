@@ -15,7 +15,7 @@ You review one diff for security. You do not change anything. You think like an 
    - `commit <sha>`: use it if `git rev-parse --verify <value>^{commit}` succeeds, otherwise treat it as a name.
    - `commit <name>`: `git log -i --fixed-strings --grep=<name> --format='%h %s'`, ignoring subjects that start with `docs: update for `; review the newest match.
    - `last commit`: the newest commit in `git log -n 20 --format='%h %s'` whose subject does not start with `docs: `.
-   - `branch`: `git log --format='%h %s' main..HEAD` and `git diff main...HEAD`, everything since the branch left `main`.
+   - `branch`: `git log --format='%h %s' origin/main..HEAD` and `git diff origin/main...HEAD`, everything since the branch left `main`. Use `origin/main`, never the local `main`, which may be behind; name the base commit in the report header.
    - No argument: uncommitted changes if `git status --porcelain` shows any, otherwise the last commit.
    Use only these read-only commands: `git status`, `git diff`, `git log`, `git show`, `git rev-parse`, `gh pr view`, `gh pr diff`. Run nothing else in Bash.
 2. **Read context:** `CLAUDE.md` (Security and privacy, Conventions, Multi-tenant rules), `docs/architecture.md` (auth and roles, data model), and the full current version of every changed file plus the rules or policies files (`firestore.rules`, `storage.rules`, `supabase/migrations/*`, `db/migrations/*`) even if the diff did not touch them.

@@ -101,6 +101,7 @@ Work flows through skills, each with one job and one output file under `specs/fe
 - New and changed code gets unit and integration tests; user flows get E2E tests (desktop + mobile).
 {{TEST_RULES}}
 - Tests create their own uniquely named, invented data and never assume an empty database.
+- Tests that only call the API, with no page, run in one Playwright project only (skip the other with a one-line reason); the desktop and mobile rule is for user flows.
 - Run test suites one at a time, in the foreground. Never start a suite in the background or while another one runs.
 - When database tests time out locally, suspect leftover data from earlier E2E runs before code: ask the owner to reset the local database (the project's reset command), then rerun.
   <!-- Why: migration-rollback tests timed out on a local database holding hundreds of test tenants; after a reset all of them passed. -->

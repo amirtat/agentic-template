@@ -24,6 +24,8 @@ Input: an approved plan written by `/architect`.
 5. **Write tests for new and changed code only.**
    - **Unit tests:** every new or changed unit of logic gets a unit test covering success, failure and edge cases.
    - **Integration tests:** every new or changed server endpoint, function, rule or policy gets tests for success, validation, auth and role, and not-found cases. Access rules get adversarial tests: a user who must be denied is denied.
+   - **Guard walks:** when you add a route, rule or policy to an area that a guard test walks (auth middleware, view-only, role gates, platform actor), prove the walk covers it: remove the guard from the new route once, run that guard test, see it fail naming the route, then restore. If it does not fail, add a case.
+     <!-- Why: a platform guard test walked only one route family; a new unguarded platform route would have passed CI green. -->
    - Use the framework, location and command that `CLAUDE.md` lists; do not pick or install a different one. If `CLAUDE.md` lists none for an area, do not add one: say so and list that code as untested in the report.
    <!-- Why: integration tests alone hide which unit broke. Using the project's own framework keeps the suite runnable by everyone. -->
 6. **Run lint, `npm run check-copy`, and the unit and integration tests** with the commands in `CLAUDE.md`, one suite at a time, in the foreground. Fix failures in code you wrote: at most two attempts per failing test, then stop and report it with its error.

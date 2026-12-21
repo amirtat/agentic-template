@@ -15,12 +15,13 @@ You review one diff. You do not change anything.
    - `commit <sha>`: use it if `git rev-parse --verify <value>^{commit}` succeeds. Otherwise treat the value as a name.
    - `commit <name>`: run `git log -i --fixed-strings --grep=<name> --format='%h %s'`. Ignore subjects starting with `docs: update for `. Review the newest match. If several match, say so in the header and list the others. If none match, go to step 6.
    - `last commit`: run `git log -n 20 --format='%h %s'` and take the newest commit whose subject does not start with `docs: `.
-   - `branch`: everything on the current branch since it left `main`: `git log --format='%h %s' main..HEAD` for the list and `git diff main...HEAD` for the diff. If the branch is `main` or has no commits of its own, go to step 6 with the reason.
+   - `branch`: everything on the current branch since it left `main`: `git log --format='%h %s' origin/main..HEAD` for the list and `git diff origin/main...HEAD` for the diff. Use `origin/main`, never the local `main`, which does not move by itself and may be several merges behind; name the base commit in the report header.
+     <!-- Why: a review against a stale local main included a whole earlier feature in the diff, so it sampled instead of reading line by line. --> If the branch is `main` or has no commits of its own, go to step 6 with the reason.
    - No argument: if `git status --porcelain` shows changes, review the uncommitted changes. Otherwise review the last commit, as above.
    <!-- Why: the author commits before the review, so the change usually lives in a commit, not the working tree. Hook commits (`docs: update for <sha>`) only touch docs and would hide the real commit. A subagent cannot ask questions mid-run, so it states what it chose in the report header. -->
 2. **Get the diff.**
    - Commit: `git show <sha>`.
-   - Branch: `git diff main...HEAD`.
+   - Branch: `git diff origin/main...HEAD`.
    - PR: the output of `gh pr diff`.
    - Uncommitted: `git status`, `git diff` and `git diff --staged`, and read new untracked files.
    Use only these read-only commands: `git status`, `git diff`, `git log`, `git show`, `git rev-parse`, `gh pr view`, `gh pr diff`. Run nothing else in Bash. (Read files, including `.git/update-docs.log`, with the Read tool.)
@@ -39,7 +40,8 @@ You review one diff. You do not change anything.
    <!-- Why: these are the problems that survive a green test run. Tests prove what was tested, not what was forgotten. -->
 6. **Check the docs** (commit and PR targets only; skip for uncommitted changes and say "Docs: not checked, uncommitted").
    - The post-commit hook should have added a commit `docs: update for <short-sha>` after the reviewed commit. Find it with `git log --format='%h %s' <sha>..HEAD`. If it is missing, read `.git/update-docs.log` for that sha (the hook may still be running, may have skipped, or may have failed) and report what it says.
-   - If the docs commit exists, read it with `git show --stat <docs-sha>` and `git show <docs-sha>`. Check that it covers what the reviewed diff changed: a new or changed user flow updates or creates its `docs/flows/*.md`; new or moved feature files, collections or tables appear in `feature-index/index.yaml`; nothing in it contradicts the code.
+   - If the docs commit exists, read it with `git show --stat <docs-sha>` and `git show <docs-sha>`. Check that it covers what the reviewed diff changed: a new or changed user flow updates or creates its `docs/flows/*.md`; new or moved feature files, collections or tables appear in `feature-index/index.yaml`; nothing in it contradicts the code. Check every concrete name the docs give (route paths, error codes and statuses, tables, columns, functions and their arguments) against the code and migrations; each name that does not exist, or differs, is a Major finding.
+     <!-- Why: the hook wrote flow docs with wrong routes, error statuses and columns that never existed; later sessions read docs as truth. -->
    - A missing docs commit for a diff that changes behavior, or a docs commit that misses a changed flow or feature, is a **Major** finding (cite the doc or index path as the file).
    <!-- Why: a written rule to update docs was ignored in an earlier project for a whole feature. The hook does the work; this check makes sure it actually happened. -->
 7. **Report** in exactly this format. The first line is always the header, even when nothing was reviewed:
