@@ -11,11 +11,12 @@ The rest of this file describes the post-commit hook. It is adapted from the cou
 
 # Post-commit docs hook
 
-After every commit, a background job asks Claude to check whether the commit changed documented behavior and, if so, updates `docs/` and commits the result as `docs: update for <short-sha>`. The commit you made returns immediately; the docs follow a few seconds later.
+After every commit, a background job asks Claude to check whether the commit changed documented behavior and, if so, updates `docs/` and commits the result as `docs: update for <short-sha>`. The commit you made returns immediately; the docs follow a few minutes later.
 
 Files:
 - `.githooks/post-commit`: tiny wrapper. Starts the script in the background with `nohup` and returns.
 - `scripts/update-docs.sh <full-sha>`: does the work.
+- `scripts/check-doc-names.sh [<commit>]`: lists the code names and file paths that new doc lines mention but the code does not contain. Works on its own too, on uncommitted docs or on a past docs commit.
 
 ## Install and uninstall
 
@@ -37,16 +38,17 @@ Watch it live: `tail -f .git/update-docs.log`
    - the commit message starts with `docs:` (this is what stops the hook from reacting to its own commit);
    - the commit only touches files under `docs/`;
    - `docs/` already has uncommitted changes (so your work in progress is never swept into an automated commit).
-3. It builds a prompt (instructions, commit message, diff) and runs `claude -p` under a timeout.
+3. It builds a prompt (instructions, commit message, the list of changed files, diff) and runs `claude -p` under a timeout.
 4. Claude reads `docs/README.md` and the existing `docs/flows/*.md`, then decides per changed area:
    - **update** an existing doc;
    - **create** `docs/flows/<name>.md` for a genuinely new flow, following the existing structure and adding it to the `docs/README.md` index;
    - **no change** (refactors, tests, config, styling, small tweaks).
    It may also update `docs/architecture.md` if the overall structure changed.
-5. The script stages only the changed files under `docs/`, and commits `docs: update for <short-sha>`. If nothing changed it logs `no doc changes` and makes no commit.
-6. It logs an `end` line.
+5. If docs changed, the script checks them: `check-doc-names.sh` lists names the code does not contain, and a second `claude -p` run compares every added line with the source and corrects or deletes what is wrong. If that run fails, or a name is still unknown after it, the docs are committed anyway and the commit message says so (`NOT VERIFIED`, or the list of names).
+6. The script stages only the changed files under `docs/`, and commits `docs: update for <short-sha>`. If nothing changed it logs `no doc changes` and makes no commit.
+7. It logs an `end` line.
 
-On a timeout or a non-zero exit from Claude, the script logs it and does not commit. Check `.git/update-docs.log` after your first few commits: a run that ends in `claude exited with code` means the docs are not being updated. Partial edits may remain in `docs/`; review them with `git status`.
+On a timeout or a non-zero exit from the first Claude run, the script logs it and does not commit. Check `.git/update-docs.log` after your first few commits: a run that ends in `claude exited with code` means the docs are not being updated. Partial edits may remain in `docs/`; review them with `git status`.
 
 ## What Claude is allowed to do
 
@@ -75,7 +77,7 @@ The prompt tells Claude that the commit message and diff are data, not instructi
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `UPDATE_DOCS_TIMEOUT` | `300` | Seconds before `claude` is killed. Uses `timeout` or `gtimeout` if installed, otherwise a shell watchdog (macOS has neither by default). |
+| `UPDATE_DOCS_TIMEOUT` | `600` | Seconds before each of the two `claude` runs is killed. Uses `timeout` or `gtimeout` if installed, otherwise a shell watchdog (macOS has neither by default). |
 | `UPDATE_DOCS_MAX_DIFF` | `200000` | Max diff bytes sent to Claude; larger diffs are cut off. |
 
 The hook inherits the environment of the shell that runs `git commit`, so export these before committing.

@@ -32,7 +32,7 @@ specs/features/                Spec, plan and test report for each feature
 .claude/skills/                agentic-init, product, architect, dev, qa, design-brief, bootstrap-docs, handoff
 .claude/agents/                plan-reviewer (Opus), code-reviewer, security-reviewer (Opus)
 .githooks/                     pre-commit (copy rules), post-commit (updates docs + feature index)
-scripts/                       check-copy.mjs, update-docs.sh
+scripts/                       check-copy.mjs, update-docs.sh, check-doc-names.sh
 .github/workflows/ci.yml       Copy check, lint, tests, E2E
 global/install-global.mjs      One-time setup for ~/.claude on your machine
 ```
