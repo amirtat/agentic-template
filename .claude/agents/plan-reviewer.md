@@ -25,6 +25,7 @@ Input: the path of a plan file. If none was given, list `specs/features/` and re
    - **Design brief:** component and copy rules for any UI the plan adds.
    - **Tests:** unit and integration tests are planned for new and changed code only, each naming the criteria it covers; access changes get adversarial tests. No backfill. No E2E tests (those belong to `/qa`).
    - **Scope:** work that no criterion asks for, or files changed without a stated reason.
+   - **Approved product spec** (when `product/spec.md` exists): read the roles table and the assumptions as well as this feature's section. Any promise for these screens, data or roles that neither the spec nor the plan covers, and that has no dated owner decision, is an issue, even when the feature spec lists it as out of scope.
    <!-- Why: these are the cheap-to-fix mistakes. Found in the plan they cost minutes. Found in the code they cost hours. -->
 4. **Report** in exactly this format:
 
