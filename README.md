@@ -27,6 +27,7 @@ product/                       The owner's documents: design-brief, optional spe
 docs/                          architecture, flows/, kept current by the docs hook
 feature-index/index.yaml       Feature -> files, data, docs (navigation for the agent)
 specs/features/                Spec, plan and test report for each feature
+specs/deferred.md              What was postponed although the approved spec promises it
 .claude/settings.json          Hooks + deny rules (secrets, deploy, force push)
 .claude/hooks/                 protect-files, format-on-edit, optional long-file guard
 .claude/skills/                agentic-init, product, architect, dev, qa, design-brief, bootstrap-docs, handoff

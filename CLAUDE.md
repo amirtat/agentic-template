@@ -70,6 +70,11 @@ Work flows through skills, each with one job and one output file under `specs/fe
 - `/handoff`: rewrites `specs/STATUS.md` from the repo's real state, then gives a short structured report the owner forwards for an outside review.
 <!-- Why: separate roles keep each step focused, and a reviewer with a fresh context catches what the author no longer sees. Keep process details in the skills and agents, not here. -->
 
+## Approved product spec
+- `product/spec.md`, when present, is what the client approved. A feature spec may not narrow it: leaving out or postponing something it promises is the owner's decision, asked for in plain words and recorded in `specs/deferred.md` with a date. "Out of scope" in a feature spec is not a decision.
+- When any step finds a gap between the approved spec and the code, it reports it at once as a deviation, first in the report, not as one more open question.
+- Before a pilot or a release, audit the whole of `product/spec.md` against the code: every promise, and every role alone (a user who holds only that role).
+  <!-- Why: a permission promised to HR was missing for weeks. The test company hid it: its HR head was also the top manager, so she saw everything through the other role. -->
 ## Status file
 - `specs/STATUS.md` is the project's shared status: what is live, the current feature and step, the exact next step, the owner's decisions, what waits on others, and the recent steps. Several people and assistants work on the project from different accounts and sessions, and this file is the one place they all read.
 - Read it first, before anything else, at the start of every session and every step.
