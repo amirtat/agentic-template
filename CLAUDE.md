@@ -78,9 +78,10 @@ Work flows through skills, each with one job and one output file under `specs/fe
 <!-- Why: agents kept committing without the status file because no prompt named it, so the next session started from a stale status. A written rule alone did not stop it; the hook does. -->
 
 ## Docs
-- After every commit, a post-commit hook asks headless Claude to update `docs/` and `feature-index/index.yaml` and commits the result as `docs: update for <sha>`. Review those commits.
+- After every commit, a post-commit hook asks headless Claude to update `docs/` and `feature-index/index.yaml` and commits the result as `docs: update for <sha>`. A second run checks what it wrote against the source. Review those commits, first of all one whose message says `NOT VERIFIED` or lists names not found in the code.
+  <!-- Why: across two features the hook wrote flow docs from the diff alone, with invented parameters and rules, and four of them had to be corrected by hand. -->
 - Your commit messages must not start with `docs:` or the hook skips them.
-- The hook runs in the background for a minute or two. Before the next commit or a push, wait until `git status` is clean and `git log --oneline -2` shows `docs: update for <sha>` on top (a commit that changes nothing it documents may get none: then the end of `.git/update-docs.log` shows `no doc changes` and `end`; `start` without `end` means it is still running). Committing while it runs can sweep its half-written files into your commit.
+- The hook runs in the background for a few minutes (two Claude runs when it changes docs, up to 10 minutes each). Before the next commit or a push, wait until `git status` is clean and `git log --oneline -2` shows `docs: update for <sha>` on top (a commit that changes nothing it documents may get none: then the end of `.git/update-docs.log` shows `no doc changes` and `end`; `start` without `end` means it is still running). Committing while it runs can sweep its half-written files into your commit.
 - `product/` is owned by the human. Never edit it unless asked (`/design-brief` writes `product/design-brief.md` when the owner runs it). The docs hook can only write to `docs/` and `feature-index/`.
 
 ## Git and commits
